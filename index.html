@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#ffffff">
+    <title>YARAAN - Full Version</title> 
+    
+    <!-- Libraries -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://webrtc.github.io/adapter/adapter-latest.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&family=Roboto:wght:400;500;700&display=swap');
+        
+        :root {
+            --app-bg: #ffffff; 
+            --active-text: #000000; 
+            --inactive-text: #9ca3af; 
+        }
+
+        html, body { margin: 0; padding: 0; height: 100%; width: 100%; background-color: var(--app-bg) !important; -webkit-tap-highlight-color: transparent; overflow: hidden; font-family: 'Montserrat', sans-serif; }
+        
+        #app-container { flex: 1; display: flex; flex-direction: column; position: relative; height: 100%; }
+        
+        /* HEADER */
+        #app-header { display: none; align-items: center; justify-content: space-between; padding: 15px; height: 50px; z-index: 50; background: white; }
+        .tabs-wrapper { display: flex; gap: 15px; }
+        .home-tab { font-weight: 500; color: var(--inactive-text); font-size: 14px; background: none; border: none; }
+        .home-tab.active { font-weight: 800; color: black; border-bottom: 2px solid black; } 
+        .header-icons { display: flex; gap: 12px; }
+        .icon-btn { font-size: 20px; }
+
+        /* CONTENT */
+        #content-area { flex: 1; overflow-y: auto; background: #f0f2f5; padding-bottom: 60px; }
+
+        /* ROOM CARD */
+        #home-room-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 10px; }
+        .room-card-wrapper { width: 100%; }
+        .room-card-new { position: relative; aspect-ratio: 1/1.1; background: #333; border-radius: 12px; overflow: hidden; }
+        .room-live-tag { position: absolute; top: 5px; left: 5px; background: rgba(0,0,0,0.6); color: #22c55e; font-size: 9px; padding: 2px 5px; border-radius: 4px; font-weight: bold; }
+        .room-card-title { position: absolute; bottom: 5px; left: 5px; color: white; font-weight: bold; font-size: 12px; text-shadow: 0 1px 2px black; }
+
+        /* BOTTOM NAV */
+        .bottom-nav { position: fixed; bottom: 0; width: 100%; background: white; display: flex; justify-content: space-around; padding: 10px 0; z-index: 50; border-top: 1px solid #eee; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; font-size: 10px; color: #9ca3af; }
+        .nav-item.active { color: #dc2626; font-weight: bold; }
+
+        /* SPLASH / LOADING (White Screen Fix) */
+        #splash-screen { position: fixed; inset: 0; background: white; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid #dc2626; border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* LOGIN PAGE */
+        #login-page { position: fixed; inset: 0; background: white; z-index: 2000; display: none; flex-direction: column; align-items: center; justify-content: center; }
+
+        /* ROOM VIEW */
+        #view-room { display: none; flex-direction: column; position: fixed; inset: 0; background: #000; z-index: 100; }
+        #video-container { width: 100%; aspect-ratio: 16/9; background: black; position: relative; border-bottom: 1px solid #333; }
+        iframe { width: 100%; height: 100%; }
+
+        /* SEATS */
+        #room-seats { padding: 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; justify-items: center; margin-top: 10px; }
+        .seat { width: 65px; height: 65px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 2px solid #333; position: relative; display: flex; align-items: center; justify-content: center; }
+        .seat img { width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+        .seat-name { position: absolute; bottom: -18px; color: white; font-size: 10px; width: 100%; text-align: center; overflow: hidden; white-space: nowrap; }
+        .mic-badge { position: absolute; bottom: 0; right: 0; width: 20px; height: 20px; background: rgba(0,0,0,0.8); border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 1px solid red; font-size: 10px; color: red; }
+
+        /* ROCKET TRIGGER BUTTON */
+        #rocket-trigger-btn { position: absolute; bottom: 80px; right: 15px; width: 50px; height: 50px; z-index: 50; cursor: pointer; animation: float 3s infinite ease-in-out; }
+        .rocket-img { width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 0 5px gold); }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+        /* BOTTOM CHAT BAR */
+        .room-bottom { position: absolute; bottom: 0; width: 100%; background: rgba(0,0,0,0.8); padding: 10px; display: flex; gap: 10px; align-items: center; }
+        #chat-msg { flex: 1; background: #333; border: none; color: white; padding: 8px 15px; border-radius: 20px; outline: none; }
+
+        /* MODALS */
+        .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.9); z-index: 3000; display: none; align-items: center; justify-content: center; flex-direction: column; }
+        
+        /* ROCKET DETAILS MODAL (Purple Theme) */
+        .rocket-card { background: linear-gradient(180deg, #2e0249 0%, #5b0a91 100%); border: 2px solid #d946ef; border-radius: 24px; width: 90%; max-width: 400px; padding: 15px; position: relative; box-shadow: 0 0 20px #d946ef; display: flex; flex-direction: column; align-items: center; }
+        .rocket-level-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; margin-top: 10px; }
+        .level-box { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.2); padding: 10px; border-radius: 10px; text-align: center; color: white; }
+        .level-box.active { border-color: yellow; background: rgba(255, 255, 0, 0.1); }
+        .prog-tube { width: 100%; height: 15px; background: #333; border-radius: 10px; margin-top: 10px; overflow: hidden; border: 1px solid #555; }
+        .prog-fill { height: 100%; background: linear-gradient(90deg, #facc15, #f59e0b); width: 0%; transition: width 0.5s; }
+
+        /* GIFT MODAL */
+        .gift-box { background: #1f2937; width: 100%; position: absolute; bottom: 0; border-top-left-radius: 20px; border-top-right-radius: 20px; padding: 20px; }
+        .gift-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+        .gift-item { text-align: center; cursor: pointer; padding: 5px; border-radius: 8px; }
+        .gift-item:active { background: rgba(255,255,255,0.1); }
+
+        /* ANIMATION LAYER */
+        #rocket-fly-layer { position: fixed; inset: 0; z-index: 4000; display: none; align-items: center; justify-content: center; pointer-events: none; flex-direction: column; }
+        .flying-rocket { width: 60vw; opacity: 1; filter: drop-shadow(0 0 20px orange); }
+        .rocket-countdown { font-size: 80px; font-weight: 900; color: yellow; text-shadow: 0 0 10px red; margin-bottom: 20px; animation: pulse 1s infinite; }
+        .rocket-launching { animation: launch 2.5s ease-in-out forwards; }
+        .rumble { animation: shake 0.1s infinite; }
+        
+        @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.2); } }
+        @keyframes shake { 0% { transform: translate(0,0); } 25% { transform: translate(-2px, 2px); } 50% { transform: translate(2px, -2px); } 75% { transform: translate(-2px, -2px); } }
+        @keyframes launch { 0% { transform: translateY(0) scale(1); } 100% { transform: translateY(-150vh) scale(0.5); } }
+
+    </style>
+</head>
+<body>
+
+    <audio id="rocket-sound" src="https://assets.mixkit.co/active_storage/sfx/2558/2558-preview.mp3" preload="auto"></audio>
+
+    <!-- 1. SPLASH SCREEN (Auto Fix Included) -->
+    <div id="splash-screen">
+        <div class="loader"></div>
+        <h2 class="mt-4 font-bold text-xl text-black">YARAAN</h2>
+        <p class="text-xs text-gray-500 mt-2">Loading...</p>
+        <!-- Emergency Button -->
+        <button onclick="resetApp()" class="mt-10 text-red-500 text-sm underline cursor-pointer">Reset App (If Stuck)</button>
+    </div>
+
+    <!-- 2. LOGIN PAGE -->
+    <div id="login-page">
+        <h1 class="text-4xl font-bold mb-8 text-red-600">YARAAN</h1>
+        <div class="w-4/5 max-w-sm">
+            <input type="email" id="email" placeholder="Email" class="w-full p-3 border rounded mb-3 bg-gray-100">
+            <input type="password" id="pass" placeholder="Password" class="w-full p-3 border rounded mb-4 bg-gray-100">
+            <button onclick="doLogin()" class="w-full bg-red-600 text-white py-3 rounded font-bold">LOGIN</button>
+            <button onclick="doSignup()" class="w-full mt-2 text-red-600 font-bold">Create Account</button>
+        </div>
+    </div>
+
+    <!-- 3. MAIN APP -->
+    <div id="app-container" class="hidden">
+        <header id="app-header">
+            <div class="tabs-wrapper">
+                <div class="home-tab active">Popular</div>
+            </div>
+            <div class="header-icons">
+                <i onclick="createRoom()" class="fa-solid fa-plus-square icon-btn text-red-600"></i>
+            </div>
+        </header>
+
+        <div id="content-area">
+            <div id="home-room-list">
+                <!-- Rooms load here -->
+            </div>
+        </div>
+
+        <nav class="bottom-nav">
+            <div class="nav-item active"><i class="fa-solid fa-house text-xl"></i> Home</div>
+            <div class="nav-item"><i class="fa-solid fa-user text-xl"></i> Me</div>
+        </nav>
+    </div>
+
+    <!-- 4. ROOM VIEW -->
+    <div id="view-room">
+        <!-- Top Bar -->
+        <div class="flex justify-between items-center p-4 text-white bg-black/50">
+            <div class="flex items-center gap-2">
+                <div class="w-8 h-8 rounded-full bg-gray-600 border overflow-hidden">
+                    <img id="room-owner-img" src="" class="w-full h-full object-cover">
+                </div>
+                <div>
+                    <div id="room-name" class="font-bold text-sm leading-tight">Room</div>
+                    <div class="text-[10px] text-gray-300">ID: <span id="room-id">...</span></div>
+                </div>
+            </div>
+            <button onclick="leaveRoom()"><i class="fa-solid fa-xmark text-xl"></i></button>
+        </div>
+
+        <!-- Video -->
+        <div id="video-container">
+            <iframe id="video-frame" src="" frameborder="0" allow="autoplay"></iframe>
+            <div class="absolute bottom-2 left-2 flex gap-2 w-3/4">
+                <input type="text" id="yt-link" placeholder="Paste YouTube Link" class="bg-black/50 text-white text-xs p-1 rounded border border-gray-600 w-full">
+                <button onclick="playVideo()" class="bg-red-600 text-white text-xs px-2 rounded">Play</button>
+            </div>
+        </div>
+
+        <!-- Seats -->
+        <div id="room-seats">
+            <div class="seat" onclick="sit(1)" id="seat-1"><i class="fa-solid fa-plus text-gray-500"></i></div>
+            <div class="seat" onclick="sit(2)" id="seat-2"><i class="fa-solid fa-plus text-gray-500"></i></div>
+            <div class="seat" onclick="sit(3)" id="seat-3"><i class="fa-solid fa-plus text-gray-500"></i></div>
+            <div class="seat" onclick="sit(4)" id="seat-4"><i class="fa-solid fa-plus text-gray-500"></i></div>
+            <div class="seat" onclick="sit(5)" id="seat-5"><i class="fa-solid fa-plus text-gray-500"></i></div>
+            <div class="seat" onclick="sit(6)" id="seat-6"><i class="fa-solid fa-plus text-gray-500"></i></div>
+        </div>
+
+        <!-- Rocket Trigger -->
+        <div id="rocket-trigger-btn" onclick="document.getElementById('rocket-details-modal').style.display='flex'">
+            <img src="https://cdn-icons-png.flaticon.com/512/1356/1356479.png" class="rocket-img">
+        </div>
+
+        <!-- Bottom Bar -->
+        <div class="room-bottom">
+            <input type="text" id="chat-msg" placeholder="Say something...">
+            <i onclick="sendMsg()" class="fa-solid fa-paper-plane text-blue-500 text-xl p-2"></i>
+            <i onclick="toggleMic()" id="btn-mic" class="fa-solid fa-microphone text-white text-xl p-2"></i>
+            <i onclick="document.getElementById('gift-modal').style.display='flex'" class="fa-solid fa-gift text-pink-500 text-xl p-2"></i>
+        </div>
+    </div>
+
+    <!-- 5. ROCKET DETAILS MODAL -->
+    <div id="rocket-details-modal" class="modal-overlay">
+        <div class="rocket-card">
+            <button onclick="document.getElementById('rocket-details-modal').style.display='none'" class="absolute top-2 right-3 text-white"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="text-white font-bold text-xl mb-2">Rocket Levels</h3>
+            
+            <div class="prog-tube">
+                <div id="rocket-bar" class="prog-fill"></div>
+            </div>
+            <p id="rocket-exp" class="text-xs text-yellow-400 mt-1 font-bold">0 / 300k</p>
+
+            <div class="rocket-level-grid">
+                <div class="level-box" id="lvl-1">
+                    <img src="https://cdn-icons-png.flaticon.com/512/1356/1356479.png" class="w-10 h-10 mx-auto">
+                    <p class="text-xs font-bold mt-1">LVL 1</p>
+                    <p class="text-[10px] text-gray-400">300k</p>
+                </div>
+                <div class="level-box" id="lvl-2">
+                    <img src="https://cdn-icons-png.flaticon.com/512/1356/1356479.png" class="w-10 h-10 mx-auto" style="filter: hue-rotate(90deg);">
+                    <p class="text-xs font-bold mt-1">LVL 2</p>
+                    <p class="text-[10px] text-gray-400">500k</p>
+                </div>
+                <div class="level-box" id="lvl-3">
+                    <img src="https://cdn-icons-png.flaticon.com/512/1356/1356479.png" class="w-10 h-10 mx-auto" style="filter: hue-rotate(180deg);">
+                    <p class="text-xs font-bold mt-1">LVL 3</p>
+                    <p class="text-[10px] text-gray-400">2M</p>
+                </div>
+                <div class="level-box" id="lvl-4">
+                    <img src="https://cdn-icons-png.flaticon.com/512/1356/1356479.png" class="w-10 h-10 mx-auto" style="filter: hue-rotate(270deg);">
+                    <p class="text-xs font-bold mt-1">LVL 4</p>
+                    <p class="text-[10px] text-gray-400">3M</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. GIFT MODAL -->
+    <div id="gift-modal" class="modal-overlay" style="align-items: flex-end;">
+        <div class="gift-box">
+            <div class="flex justify-between text-white mb-4">
+                <h3 class="font-bold">Send Gift</h3>
+                <span onclick="document.getElementById('gift-modal').style.display='none'" class="cursor-pointer">X</span>
+            </div>
+            <div class="gift-grid text-white">
+                <div onclick="sendGift(10000)" class="gift-item">🌹<br><span class="text-xs text-yellow-400">10k</span></div>
+                <div onclick="sendGift(50000)" class="gift-item">💍<br><span class="text-xs text-yellow-400">50k</span></div>
+                <div onclick="sendGift(300000)" class="gift-item">🏎️<br><span class="text-xs text-yellow-400">300k</span></div>
+                <div onclick="sendGift(500000)" class="gift-item">🚀<br><span class="text-xs text-yellow-400">500k</span></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 7. ANIMATION LAYER -->
+    <div id="rocket-fly-layer"></div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js";
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+        import { getDatabase, ref, set, get, push, onValue, update, remove, child, onDisconnect, runTransaction } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-database.js";
+
+        // FIREBASE CONFIG
+        const firebaseConfig = {
+            apiKey: "AIzaSyDsINqjN-WfgOHYm592c0Hq1zyoonDJ5qI",
+            authDomain: "yaraan-app-b2296.firebaseapp.com",
+            databaseURL: "https://yaraan-app-b2296-default-rtdb.firebaseio.com",
+            projectId: "yaraan-app-b2296",
+            storageBucket: "yaraan-app-b2296.firebasestorage.app",
+            messagingSenderId: "39282278939",
+            appId: "1:39282278939:web:2337152b888edd03af2ebe"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getDatabase(app);
+
+        let currentUser = null;
+        let currentRoomId = null;
+        let isMicMuted = false;
+        let localStream = null;
+
+        // Auto Fix Logic
+        setTimeout(() => {
+            if(document.getElementById('splash-screen').style.display !== 'none' && !currentUser) {
+                document.getElementById('splash-screen').style.display = 'none';
+                document.getElementById('login-page').style.display = 'flex';
+            }
+        }, 3000);
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                currentUser = user;
+                document.getElementById('splash-screen').style.display = 'none';
+                document.getElementById('login-page').style.display = 'none';
+                document.getElementById('app-container').classList.remove('hidden');
+                document.getElementById('app-header').style.display = 'flex';
+                loadRooms();
+            } else {
+                document.getElementById('splash-screen').style.display = 'none';
+                document.getElementById('login-page').style.display = 'flex';
+            }
+        });
+
+        // --- AUTH ---
+        window.doLogin = async () => {
+            try { await signInWithEmailAndPassword(auth, document.getElementById('email').value, document.getElementById('pass').value); }
+            catch(e){ alert(e.message); }
+        };
+        window.doSignup = async () => {
+            try { 
+                const cred = await createUserWithEmailAndPassword(auth, document.getElementById('email').value, document.getElementById('pass').value);
+                const name = prompt("Name:");
+                await updateProfile(cred.user, { displayName: name || "User" });
+                await set(ref(db, 'users/'+cred.user.uid), { username: name });
+            } catch(e){ alert(e.message); }
+        };
+        window.resetApp = () => { signOut(auth); localStorage.clear(); location.reload(); };
+
+        // --- ROOMS ---
+        window.createRoom = async () => {
+            const name = prompt("Room Name:");
+            if(!name) return;
+            await set(ref(db, `rooms/${currentUser.uid}`), { owner: currentUser.uid, name: name, isLive: true, roomExp: 0 });
+            joinRoom(currentUser.uid);
+        };
+
+        function loadRooms() {
+            onValue(ref(db, 'rooms'), snap => {
+                const list = document.getElementById('home-room-list');
+                list.innerHTML = "";
+                if(snap.exists()) {
+                    const rooms = snap.val();
+                    Object.keys(rooms).forEach(k => {
+                        if(rooms[k].isLive) {
+                            list.innerHTML += `<div class="room-card-wrapper" onclick="joinRoom('${k}')"><div class="room-card-new"><div class="room-live-tag">LIVE</div><div class="room-card-title p-2">${rooms[k].name}</div></div></div>`;
+                        }
+                    });
+                }
+            });
+        }
+
+        window.joinRoom = (rid) => {
+            currentRoomId = rid;
+            document.getElementById('app-container').classList.add('hidden');
+            document.getElementById('view-room').style.display = 'flex';
+            
+            // Initial Mic Check
+            isMicMuted = true; // Default mute on join
+            
+            onValue(ref(db, `rooms/${rid}`), snap => {
+                const data = snap.val();
+                if(data) {
+                    document.getElementById('room-name').innerText = data.name;
+                    document.getElementById('room-id').innerText = rid.substring(0,5);
+                    updateSeats(data.seats);
+                    updateRocket(data.roomExp || 0);
+                    if(data.videoId) {
+                        const url = `https://www.youtube.com/embed/${data.videoId}?autoplay=1&controls=0`;
+                        document.getElementById('video-frame').src = url;
+                    }
+                }
+            });
+        }
+
+        window.leaveRoom = () => {
+            if(currentRoomId) {
+                const seatRef = ref(db, `rooms/${currentRoomId}/seats`);
+                get(seatRef).then(snap => { if(snap.exists()) snap.forEach(c => { if(c.val().uid===currentUser.uid) remove(c.ref); }) });
+            }
+            if(localStream) { localStream.getTracks().forEach(t=>t.stop()); localStream=null; }
+            currentRoomId = null;
+            document.getElementById('view-room').style.display = 'none';
+            document.getElementById('app-container').classList.remove('hidden');
+            document.getElementById('video-frame').src = "";
+        }
+
+        // --- SEATS & MIC ---
+        window.sit = async (num) => {
+            // Ask Mic Permission
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                localStream = stream;
+                isMicMuted = false;
+                document.getElementById('btn-mic').classList.replace('fa-microphone-slash', 'fa-microphone');
+            } catch(e) {
+                Swal.fire('Error', 'Mic permission required to sit!', 'error');
+                return;
+            }
+
+            get(ref(db, `rooms/${currentRoomId}/seats/seat${num}`)).then(snap => {
+                if(!snap.exists()) {
+                    set(ref(db, `rooms/${currentRoomId}/seats/seat${num}`), { uid: currentUser.uid, pic: currentUser.photoURL || "https://i.pravatar.cc/100", name: currentUser.displayName });
+                    onDisconnect(ref(db, `rooms/${currentRoomId}/seats/seat${num}`)).remove();
+                }
+            });
+        }
+
+        function updateSeats(seats) {
+            for(let i=1; i<=6; i++) {
+                const el = document.getElementById(`seat-${i}`);
+                if(seats && seats[`seat${i}`]) {
+                    const s = seats[`seat${i}`];
+                    el.innerHTML = `<img src="${s.pic}"><span class="seat-name">${s.name}</span>`;
+                    el.style.border = "2px solid #22c55e";
+                    
+                    // Show Mute Badge logic here if implementing state
+                } else {
+                    el.innerHTML = `<i class="fa-solid fa-plus text-gray-500"></i><span class="seat-name">${i}</span>`;
+                    el.style.border = "2px solid #333";
+                }
+            }
+        }
+
+        window.toggleMic = () => {
+            if(!localStream) return;
+            isMicMuted = !isMicMuted;
+            localStream.getAudioTracks()[0].enabled = !isMicMuted;
+            const btn = document.getElementById('btn-mic');
+            if(isMicMuted) btn.classList.replace('fa-microphone', 'fa-microphone-slash');
+            else btn.classList.replace('fa-microphone-slash', 'fa-microphone');
+        };
+
+        // --- ROCKET ---
+        const LEVELS = [300000, 500000, 2000000, 3000000];
+        let lastLvl = 0;
+
+        function updateRocket(exp) {
+            document.getElementById('rocket-exp').innerText = `${exp} Exp`;
+            let lvl = 0;
+            if(exp >= LEVELS[3]) lvl=4;
+            else if(exp >= LEVELS[2]) lvl=3;
+            else if(exp >= LEVELS[1]) lvl=2;
+            else if(exp >= LEVELS[0]) lvl=1;
+
+            // Bar Width
+            let next = LEVELS[0];
+            if(lvl === 1) next = LEVELS[1];
+            if(lvl === 2) next = LEVELS[2];
+            if(lvl === 3) next = LEVELS[3];
+            const per = Math.min(100, (exp/next)*100);
+            document.getElementById('rocket-bar').style.width = `${per}%`;
+
+            // Active Card
+            document.querySelectorAll('.level-box').forEach(b => b.classList.remove('active'));
+            if(lvl>0) document.getElementById(`lvl-${lvl}`).classList.add('active');
+
+            // Trigger Launch
+            if(lvl > lastLvl && lastLvl !== 0) {
+                launchRocket(lvl === 4);
+            }
+            lastLvl = lvl;
+        }
+
+        window.sendGift = (cost) => {
+            const rRef = ref(db, `rooms/${currentRoomId}/roomExp`);
+            runTransaction(rRef, (c) => (c || 0) + cost);
+            document.getElementById('gift-modal').style.display='none';
+        };
+
+        function launchRocket(isMax) {
+            const layer = document.getElementById('rocket-fly-layer');
+            layer.style.display = 'flex';
+            layer.innerHTML = `<div class="rocket-countdown">8</div><img src="https://cdn-icons-png.flaticon.com/512/1356/1356479.png" class="flying-rocket rumble" id="fly-rocket">`;
+            
+            let count = 8;
+            const counter = layer.querySelector('.rocket-countdown');
+            const rocket = document.getElementById('fly-rocket');
+            const audio = document.getElementById('rocket-sound');
+
+            const int = setInterval(() => {
+                count--;
+                if(count > 0) counter.innerText = count;
+                else {
+                    clearInterval(int);
+                    counter.style.display = 'none';
+                    audio.play();
+                    rocket.classList.remove('rumble');
+                    rocket.classList.add('rocket-launching');
+
+                    if(isMax) {
+                        setTimeout(() => {
+                            set(ref(db, `rooms/${currentRoomId}/roomExp`), 0);
+                        }, 2000);
+                    }
+                    setTimeout(() => {
+                        layer.style.display = 'none';
+                        layer.innerHTML = '';
+                    }, 2500);
+                }
+            }, 1000);
+        }
+        
+        // VIDEO
+        window.playVideo = () => {
+            const val = document.getElementById('yt-link').value;
+            let id = val.split('v=')[1];
+            if(!id && val.includes('youtu.be/')) id = val.split('youtu.be/')[1];
+            if(id) {
+                const cleanId = id.split('&')[0];
+                update(ref(db, `rooms/${currentRoomId}`), { videoId: cleanId });
+            }
+        };
+
+        // EXPOSE
+        window.doLogin = doLogin;
+        window.doSignup = doSignup;
+        window.resetApp = resetApp;
+        window.createRoom = createRoom;
+        window.joinRoom = joinRoom;
+        window.leaveRoom = leaveRoom;
+        window.sit = sit;
+        window.toggleMic = toggleMic;
+        window.sendGift = sendGift;
+        window.playVideo = playVideo;
+
+    </script>
+</body>
+</html>
